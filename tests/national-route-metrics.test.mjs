@@ -24,6 +24,30 @@ test('un cero publicado explícitamente por OSM se conserva', () => {
   assert.equal(row.level, 'principiante');
 });
 
+test('el PR-CV 427 conserva el destino de su ficha federativa al importar', () => {
+  const alicante = { code: 'alicante', province: 'Alicante', community: 'Comunitat Valenciana' };
+  const seenAt = '2026-12-08T00:00:00Z';
+  const sourceName = 'Benigembla - Cocoll - Castell de Cabres';
+  const relation = {
+    id: 13116976,
+    center: { lat: 38.74, lon: -0.15 },
+    tags: { name: sourceName, ref: 'PR-CV 427' },
+  };
+  const row = normalizeNationalRoute(relation, alicante, seenAt);
+  assert.equal(row.name, 'Benigembla - Cocoll - Castell de Castells');
+  assert.equal(row.normalized_name, 'benigembla - cocoll - castell de castells');
+  assert.equal(row.raw_tags.name, sourceName);
+
+  const otherRelation = { ...relation, id: 13116977 };
+  assert.equal(normalizeNationalRoute(otherRelation, alicante, seenAt).name, sourceName);
+
+  const correctedSource = {
+    ...relation,
+    tags: { ...relation.tags, name: 'Benigembla - Castell de Castells' },
+  };
+  assert.equal(normalizeNationalRoute(correctedSource, alicante, seenAt).name, 'Benigembla - Castell de Castells');
+});
+
 test('Jaén se consulta por celdas completas, sin publicar un lote parcial', async () => {
   const original = globalThis.fetch;
   let calls = 0, inFlight = 0, maxInFlight = 0;
